@@ -1,0 +1,166 @@
+# Experiment configuration: Allegro Hand with Automatic Domain Randomization
+#
+# This config overrides the default to enable ADR for the AllegroHandDextreme
+# task, matching the DeXtreme paper settings.
+
+task:
+  name: "AllegroHandDextremeADR"
+  num_envs: 16384
+  episode_length: 320
+
+randomization:
+  mode: "adr"
+  frequency: 720
+
+  sim_params:
+    gravity:
+      range: [0.0, 0.6]
+      operation: "additive"
+      distribution: "gaussian"
+
+  actor_params:
+    hand:
+      dof_properties:
+        damping:
+          range: [0.01, 20.0]
+          operation: "scaling"
+          distribution: "loguniform"
+        stiffness:
+          range: [0.01, 20.0]
+          operation: "scaling"
+          distribution: "loguniform"
+        friction:
+          range: [0.0, 10.0]
+          operation: "scaling"
+          distribution: "uniform"
+        armature:
+          range: [0.0, 10.0]
+          operation: "scaling"
+          distribution: "uniform"
+        effort:
+          range: [0.4, 10.0]
+          operation: "scaling"
+          distribution: "uniform"
+        lower:
+          range: [-5.0, 5.0]
+          operation: "additive"
+          distribution: "uniform"
+        upper:
+          range: [-5.0, 5.0]
+          operation: "additive"
+          distribution: "uniform"
+      rigid_body_properties:
+        mass:
+          range: [0.4, 1.6]
+          operation: "scaling"
+          distribution: "uniform"
+          setup_only: true
+      rigid_shape_properties:
+        friction:
+          range: [0.01, 2.0]
+          operation: "scaling"
+          distribution: "uniform"
+          num_buckets: 250
+        restitution:
+          range: [0.0, 0.5]
+          operation: "additive"
+          distribution: "uniform"
+          num_buckets: 100
+
+    object:
+      rigid_body_properties:
+        mass:
+          range: [0.3, 1.7]
+          operation: "scaling"
+          distribution: "uniform"
+          setup_only: true
+      rigid_shape_properties:
+        friction:
+          range: [0.01, 2.0]
+          operation: "scaling"
+          distribution: "uniform"
+          num_buckets: 250
+        restitution:
+          range: [0.0, 0.5]
+          operation: "additive"
+          distribution: "uniform"
+          num_buckets: 100
+
+adr:
+  use_adr: true
+  update_adr_ranges: true
+  clear_other_queues: false
+  adr_extended_boundary_sample: false
+  worker_adr_boundary_fraction: 0.4
+  adr_queue_threshold_length: 256
+  adr_objective_threshold_low: 5
+  adr_objective_threshold_high: 20
+  adr_rollout_perf_alpha: 0.99
+  adr_load_from_checkpoint: false
+
+  params:
+    hand_damping:
+      range_path: "actor_params.hand.dof_properties.damping.range"
+      init_range: [0.5, 2.0]
+      limits: [0.01, 20.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    hand_stiffness:
+      range_path: "actor_params.hand.dof_properties.stiffness.range"
+      init_range: [0.75, 1.5]
+      limits: [0.01, 20.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    hand_friction:
+      range_path: "actor_params.hand.dof_properties.friction.range"
+      init_range: [0.5, 2.0]
+      limits: [0.0, 10.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    hand_armature:
+      range_path: "actor_params.hand.dof_properties.armature.range"
+      init_range: [0.5, 2.0]
+      limits: [0.0, 10.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    object_mass:
+      range_path: "actor_params.object.rigid_body_properties.mass.range"
+      init_range: [0.8, 1.2]
+      limits: [0.01, 10.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    gravity_noise:
+      range_path: "sim_params.gravity.range"
+      init_range: [0.0, 0.1]
+      limits: [0.0, 0.6]
+      delta: 0.01
+      delta_style: "additive"
+
+    cube_obs_delay_prob:
+      init_range: [0.0, 0.05]
+      limits: [0.0, 0.7]
+      delta: 0.01
+      delta_style: "additive"
+
+    action_delay_prob:
+      init_range: [0.0, 0.05]
+      limits: [0.0, 0.7]
+      delta: 0.01
+      delta_style: "additive"
+
+    rna_alpha:
+      init_range: [0.0, 0.0]
+      limits: [0.0, 1.0]
+      delta: 0.01
+      delta_style: "additive"
+
+training:
+  max_epochs: 50000
+  save_frequency: 1000
+  experiment_name: "allegro_hand_adr"
+  asymmetric_ac: true

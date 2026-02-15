@@ -1,0 +1,20 @@
+# Core dependencies
+torch>=1.13.0
+numpy>=1.21.0
+
+# Isaac Gym (must be installed from NVIDIA preview release)
+# isaacgym  # Install manually from https://developer.nvidia.com/isaac-gym
+
+# RL training framework
+rl-games==1.6.1
+
+# Configuration management
+hydra-core>=1.1
+omegaconf>=2.1
+
+# Logging
+tensorboardX>=2.5
+wandb>=0.13.0
+
+# Utilities
+pyyaml>=5.4

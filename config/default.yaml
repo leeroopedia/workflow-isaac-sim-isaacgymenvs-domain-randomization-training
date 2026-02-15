@@ -1,0 +1,202 @@
+# Default configuration for Domain Randomization Training
+#
+# This config file defines the complete training setup including
+# task parameters, randomization settings, and training hyperparameters.
+
+# ---- Task Configuration ----
+task:
+  name: "AllegroHandDextreme"
+  num_envs: 8192
+  episode_length: 320          # Steps per episode (8 seconds at 40 Hz control)
+  control_frequency_inv: 2     # Physics substeps per control step
+
+  # Observation and action dimensions
+  num_observations: 211        # Actor observation dimension
+  num_states: 427              # Critic state dimension (asymmetric)
+  num_actions: 16              # Allegro hand DOF count
+
+  # Simulation device
+  sim_device: "cuda:0"
+  rl_device: "cuda:0"
+  graphics_device_id: 0
+  headless: true
+
+  # Enable domain randomization
+  randomize: true
+
+# ---- Domain Randomization Parameters ----
+randomization:
+  mode: "manual"               # "manual" or "adr"
+  frequency: 720               # Steps between randomization updates
+
+  # Observation noise
+  observations:
+    range: [0.0, 0.005]
+    range_correlated: [0.0, 0.01]
+    operation: "additive"
+    distribution: "gaussian"
+
+  # Action noise
+  actions:
+    range: [0.0, 0.05]
+    range_correlated: [0.0, 0.02]
+    operation: "additive"
+    distribution: "gaussian"
+
+  # Simulation-level parameters
+  sim_params:
+    gravity:
+      range: [0.0, 0.4]
+      operation: "additive"
+      distribution: "gaussian"
+
+  # Per-actor parameters
+  actor_params:
+    hand:
+      color: false
+      dof_properties:
+        damping:
+          range: [0.3, 3.0]
+          operation: "scaling"
+          distribution: "loguniform"
+        stiffness:
+          range: [0.75, 1.5]
+          operation: "scaling"
+          distribution: "loguniform"
+        friction:
+          range: [0.01, 2.0]
+          operation: "scaling"
+          distribution: "uniform"
+      rigid_body_properties:
+        mass:
+          range: [0.5, 1.5]
+          operation: "scaling"
+          distribution: "uniform"
+          setup_only: true
+      rigid_shape_properties:
+        friction:
+          range: [0.01, 2.0]
+          operation: "scaling"
+          distribution: "uniform"
+          num_buckets: 250
+        restitution:
+          range: [0.0, 0.5]
+          operation: "additive"
+          distribution: "uniform"
+          num_buckets: 100
+
+    object:
+      rigid_body_properties:
+        mass:
+          range: [0.5, 1.5]
+          operation: "scaling"
+          distribution: "uniform"
+          setup_only: true
+      rigid_shape_properties:
+        friction:
+          range: [0.01, 2.0]
+          operation: "scaling"
+          distribution: "uniform"
+          num_buckets: 250
+        restitution:
+          range: [0.0, 0.5]
+          operation: "additive"
+          distribution: "uniform"
+          num_buckets: 100
+
+# ---- ADR Configuration (used when randomization.mode == "adr") ----
+adr:
+  use_adr: false
+  update_adr_ranges: true
+  clear_other_queues: false
+  adr_extended_boundary_sample: false
+  worker_adr_boundary_fraction: 0.4
+  adr_queue_threshold_length: 256
+  adr_objective_threshold_low: 5
+  adr_objective_threshold_high: 20
+  adr_rollout_perf_alpha: 0.99
+  adr_load_from_checkpoint: false
+
+  params:
+    hand_damping:
+      range_path: "actor_params.hand.dof_properties.damping.range"
+      init_range: [0.5, 2.0]
+      limits: [0.01, 20.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    hand_stiffness:
+      range_path: "actor_params.hand.dof_properties.stiffness.range"
+      init_range: [0.75, 1.5]
+      limits: [0.01, 20.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    object_mass:
+      range_path: "actor_params.object.rigid_body_properties.mass.range"
+      init_range: [0.8, 1.2]
+      limits: [0.01, 10.0]
+      delta: 0.01
+      delta_style: "additive"
+
+    gravity_noise:
+      range_path: "sim_params.gravity.range"
+      init_range: [0.0, 0.1]
+      limits: [0.0, 0.6]
+      delta: 0.01
+      delta_style: "additive"
+
+# ---- Training Hyperparameters ----
+training:
+  seed: 42
+  max_epochs: 10000
+  save_frequency: 500
+  experiment_name: "dr_training"
+
+  # PPO hyperparameters
+  ppo:
+    horizon_length: 16
+    mini_epochs: 5
+    minibatch_size: 32768
+    learning_rate: 0.0005
+    lr_schedule: "adaptive"
+    gamma: 0.998
+    tau: 0.95                  # GAE lambda
+    e_clip: 0.2                # PPO clip range
+    entropy_coef: 0.0
+    value_loss_coef: 2.0
+    max_grad_norm: 1.0
+    normalize_advantage: true
+    normalize_input: true
+    normalize_value: true
+
+  # Network architecture
+  network:
+    actor:
+      units: [512, 256, 128]
+      activation: "elu"
+    critic:
+      units: [512, 256, 128]
+      activation: "elu"
+
+  # Asymmetric actor-critic
+  asymmetric_ac: true          # Use privileged critic observations
+
+# ---- Reward Configuration ----
+reward:
+  dist_reward_scale: -10.0
+  rot_reward_scale: 1.0
+  action_penalty_scale: -0.001
+  action_delta_penalty_scale: -0.2
+  velocity_penalty_scale: -0.05
+  reach_goal_bonus: 250.0
+  fall_distance: 0.24
+  success_tolerance: 0.1       # Radians
+
+# ---- Logging ----
+logging:
+  tensorboard: true
+  wandb:
+    activate: false
+    project: "dr_training"
+    entity: ""
